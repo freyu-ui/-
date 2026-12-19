@@ -10,7 +10,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "prayer-app",
+        "title": "تطبيق الصلاة",
         "width": 800,
         "height": 600,
         "visible": true
@@ -22,9 +22,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": [
-      "deb"
-    ],
+    "targets": ["deb"],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
