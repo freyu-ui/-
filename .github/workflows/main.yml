@@ -22,8 +22,21 @@ jobs:
           elif [ -f "src-tauri/Cargo.toml" ]; then
             echo "root=." >> $GITHUB_OUTPUT
           else
-            echo "Cannot find project root"; find . -maxdepth 3 -name Cargo.toml; exit 1
+            echo "Cannot find project root"
+            find . -maxdepth 3 -name Cargo.toml
+            exit 1
           fi
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Verify Java
+        run: |
+          java -version
+          echo "JAVA_HOME=$JAVA_HOME" >> $GITHUB_ENV
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -42,9 +55,14 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: ''
+          cmdline-tools-version: 'latest'
 
       - name: Install NDK and build tools
         run: |
+          export JAVA_HOME="$JAVA_HOME"
+          export PATH="$JAVA_HOME/bin:$PATH"
           sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;27.3.13750724"
           echo "NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.3.13750724" >> $GITHUB_ENV
 
