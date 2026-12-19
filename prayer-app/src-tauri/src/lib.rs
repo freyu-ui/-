@@ -369,8 +369,7 @@ pub(crate) fn activate_prayer_lock(
 pub fn run() {
     configure_linux_env();
 
-    let builder = tauri::Builder::default()
-        .plugin(tauri_plugin_opener::init());
+    let builder = tauri::Builder::default();
 
     #[cfg(desktop)]
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
@@ -379,69 +378,72 @@ pub fn run() {
             let _ = window.set_focus();
         }
     }));
-        .setup(|app| {
-            let handle = app.handle().clone();
 
-            let prayer = load_initial_state(&handle);
+    let builder = builder.plugin(tauri_plugin_opener::init());
 
-            let state_path = commands::state_path(&handle)
-                .unwrap_or_else(|_| std::path::PathBuf::from("prayer_state.json"));
+    let builder = builder.setup(|app| {
+        let handle = app.handle().clone();
 
-            let loc_path = commands::location_path(&handle)
-                .unwrap_or_else(|_| std::path::PathBuf::from("location.json"));
+        let prayer = load_initial_state(&handle);
 
-            let saved_loc = location::load_user_location(&loc_path);
+        let state_path = commands::state_path(&handle)
+            .unwrap_or_else(|_| std::path::PathBuf::from("prayer_state.json"));
 
-            app.manage(AppState {
-                prayer: Mutex::new(prayer),
-                state_path,
-                location: Mutex::new(saved_loc),
-                location_path: loc_path,
-            });
+        let loc_path = commands::location_path(&handle)
+            .unwrap_or_else(|_| std::path::PathBuf::from("location.json"));
 
-            #[cfg(desktop)]
-            {
-                let _ = prepare_monitor_windows(&handle);
+        let saved_loc = location::load_user_location(&loc_path);
 
-                if is_lock_active(&handle) {
-                    let _ = enforce_lock_windows(&handle);
-                }
-            }
-
-            let adhan_path = handle
-                .path()
-                .app_data_dir()
-                .map(|d| d.join("adhan.mp3"))
-                .unwrap_or_else(|_| std::path::PathBuf::from("adhan.mp3"));
-
-            scheduler::spawn_scheduler(handle.clone(), adhan_path);
-
-            #[cfg(desktop)]
-            {
-                let watchdog_handle = handle.clone();
-
-                thread::spawn(move || {
-                    let mut tick: u64 = 0;
-
-                    loop {
-                        if is_lock_active(&watchdog_handle) {
-                            if !LOCK_ENFORCED.load(Ordering::SeqCst) || tick % 20 == 0 {
-                                let _ = enforce_lock_windows(&watchdog_handle);
-                            } else {
-                                reassert_lock_windows(&watchdog_handle);
-                            }
-                        } else {
-                            let _ = release_lock_windows(&watchdog_handle);
-                        }
-
-                        tick = tick.wrapping_add(1);
-                        thread::sleep(Duration::from_millis(250));
-                    }
-                });
-            }
-
-            Ok(())
+        app.manage(AppState {
+            prayer: Mutex::new(prayer),
+            state_path,
+            location: Mutex::new(saved_loc),
+            location_path: loc_path,
         });
+
+        #[cfg(desktop)]
+        {
+            let _ = prepare_monitor_windows(&handle);
+
+            if is_lock_active(&handle) {
+                let _ = enforce_lock_windows(&handle);
+            }
+        }
+
+        let adhan_path = handle
+            .path()
+            .app_data_dir()
+            .map(|d| d.join("adhan.mp3"))
+            .unwrap_or_else(|_| std::path::PathBuf::from("adhan.mp3"));
+
+        scheduler::spawn_scheduler(handle.clone(), adhan_path);
+
+        #[cfg(desktop)]
+        {
+            let watchdog_handle = handle.clone();
+
+            thread::spawn(move || {
+                let mut tick: u64 = 0;
+
+                loop {
+                    if is_lock_active(&watchdog_handle) {
+                        if !LOCK_ENFORCED.load(Ordering::SeqCst) || tick % 20 == 0 {
+                            let _ = enforce_lock_windows(&watchdog_handle);
+                        } else {
+                            reassert_lock_windows(&watchdog_handle);
+                        }
+                    } else {
+                        let _ = release_lock_windows(&watchdog_handle);
+                    }
+
+                    tick = tick.wrapping_add(1);
+                    thread::sleep(Duration::from_millis(250));
+                }
+            });
+        }
+
+        Ok(())
+    });
 
     #[cfg(desktop)]
     let builder = builder.on_window_event(|window, event| {
