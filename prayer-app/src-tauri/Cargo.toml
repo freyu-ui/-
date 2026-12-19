@@ -10,8 +10,8 @@ name = "prayer_app_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
-tauri-build = { version = "2", features = [] }
-
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-single-instance = "2"
 [dependencies]
 futures-util = "0.3"
 tauri = { version = "2", features = [] }
