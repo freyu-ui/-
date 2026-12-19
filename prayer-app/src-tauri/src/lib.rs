@@ -13,17 +13,17 @@ use commands::{
 use serde::Serialize;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
-use std::thread;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager};
+
+#[cfg(desktop)]
+use std::thread;
+#[cfg(desktop)]
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const MONITOR_PREFIX: &str = "prayer-lock-monitor-";
 
-/// هل طُبّق القفل الكامل على النوافذ؟
 static LOCK_ENFORCED: AtomicBool = AtomicBool::new(false);
-/// حارس إعادة الدخول: يمنع استدعاءً متداخلاً (حدث نافذة ← تطبيق قفل ← حدث نافذة ...).
 static ENFORCING: AtomicBool = AtomicBool::new(false);
-/// آخر مرة حاولنا فيها إعادة التركيز (للتهدئة).
 static LAST_FOCUS_FIX_MS: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Debug, Clone, Serialize)]
@@ -37,6 +37,7 @@ fn greet(name: &str) -> String {
     format!("Hello, {}! You've been greeted from Rust!", name)
 }
 
+#[cfg(desktop)]
 fn now_ms() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -44,15 +45,17 @@ fn now_ms() -> u64 {
         .unwrap_or(0)
 }
 
-/// على Wayland كثير من عمليات النوافذ تفشل أو تُتجاهل؛ نسجّل فقط ولا نكسر التطبيق.
+#[cfg(desktop)]
 fn log_step<T, E: std::fmt::Display>(what: &str, result: Result<T, E>) {
     if let Err(e) = result {
         eprintln!("lock: {} failed (ignored): {}", what, e);
     }
 }
 
+#[cfg(desktop)]
 struct EnforceGuard;
 
+#[cfg(desktop)]
 impl EnforceGuard {
     fn acquire() -> Option<Self> {
         ENFORCING
@@ -62,16 +65,13 @@ impl EnforceGuard {
     }
 }
 
+#[cfg(desktop)]
 impl Drop for EnforceGuard {
     fn drop(&mut self) {
         ENFORCING.store(false, Ordering::SeqCst);
     }
 }
 
-/// حل مؤقت موثق لـ Wayland (انظر README):
-/// - GDK_BACKEND=x11 (عبر XWayland) كي تعمل مواضع النوافذ وAlways-on-Top والتركيز.
-///   للتعطيل: PRAYER_NATIVE_WAYLAND=1 أو اضبط GDK_BACKEND بنفسك.
-/// - WEBKIT_DISABLE_COMPOSITING_MODE=1 عند PRAYER_SAFE_RENDER=1 (للشاشة البيضاء).
 #[cfg(target_os = "linux")]
 fn configure_linux_env() {
     let is_wayland = std::env::var("XDG_SESSION_TYPE")
@@ -79,7 +79,6 @@ fn configure_linux_env() {
         .unwrap_or(false)
         || std::env::var_os("WAYLAND_DISPLAY").is_some();
 
-    // set_var غير آمنة في edition 2024؛ نستدعيها هنا قبل إنشاء أي خيط.
     if is_wayland
         && std::env::var_os("GDK_BACKEND").is_none()
         && std::env::var_os("PRAYER_NATIVE_WAYLAND").is_none()
@@ -110,6 +109,7 @@ pub(crate) fn is_lock_active(app: &AppHandle) -> bool {
         .unwrap_or(false)
 }
 
+#[cfg(desktop)]
 fn lock_main_window(app: &AppHandle) {
     let Some(window) = app.get_webview_window("main") else {
         return;
@@ -124,6 +124,7 @@ fn lock_main_window(app: &AppHandle) {
     log_step("main.set_focus", window.set_focus());
 }
 
+#[cfg(desktop)]
 fn unlock_main_window(app: &AppHandle) {
     let Some(window) = app.get_webview_window("main") else {
         return;
@@ -136,7 +137,7 @@ fn unlock_main_window(app: &AppHandle) {
     log_step("main.set_skip_taskbar(false)", window.set_skip_taskbar(false));
 }
 
-/// ينشئ نافذة الشاشة رقم index إن لم توجد ويضبطها. الفشل الوحيد المُرجَع هو فشل الإنشاء.
+#[cfg(desktop)]
 fn apply_monitor_window(
     app: &AppHandle,
     index: usize,
@@ -182,6 +183,7 @@ fn apply_monitor_window(
     Ok(())
 }
 
+#[cfg(desktop)]
 fn prepare_monitor_windows(app: &AppHandle) -> Result<(), String> {
     let monitors = app.available_monitors().map_err(|e| e.to_string())?;
 
@@ -194,9 +196,7 @@ fn prepare_monitor_windows(app: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-/// تطبيق القفل الكامل (الإنشاء + الأبعاد + الإظهار). يُستدعى عند بدء القفل
-/// وعند الاستعادة وكل ~5 ثوانٍ من الـ watchdog (لالتقاط توصيل شاشة جديدة).
-/// محمي من إعادة الدخول.
+#[cfg(desktop)]
 pub(crate) fn enforce_lock_windows(app: &AppHandle) -> Result<(), String> {
     let Some(_guard) = EnforceGuard::acquire() else {
         return Ok(());
@@ -216,8 +216,7 @@ pub(crate) fn enforce_lock_windows(app: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-/// إعادة تركيز خفيفة ومهدّأة: لا تفعل شيئاً إذا كانت أي نافذة من نوافذنا
-/// عليها التركيز (هذا ما يكسر حلقة Focused(false) ↔ set_focus بين النوافذ).
+#[cfg(desktop)]
 fn refocus_if_needed(app: &AppHandle, min_interval_ms: u64) {
     let any_focused = app
         .webview_windows()
@@ -243,7 +242,7 @@ fn refocus_if_needed(app: &AppHandle, min_interval_ms: u64) {
     }
 }
 
-/// فحص خفيف (كل 250ms) بدون إعادة إنشاء/تحجيم: إظهار، إلغاء التصغير، ملء الشاشة، تركيز.
+#[cfg(desktop)]
 fn reassert_lock_windows(app: &AppHandle) {
     let Some(_guard) = EnforceGuard::acquire() else {
         return;
@@ -271,6 +270,7 @@ fn reassert_lock_windows(app: &AppHandle) {
     refocus_if_needed(app, 1000);
 }
 
+#[cfg(desktop)]
 pub(crate) fn release_lock_windows(app: &AppHandle) -> Result<(), String> {
     if !LOCK_ENFORCED.swap(false, Ordering::SeqCst) {
         return Ok(());
@@ -287,12 +287,12 @@ pub(crate) fn release_lock_windows(app: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-/// تفعيل قفل صلاة لمدة 15 دقيقة:
-/// 1. حفظ الحالة أولاً.
-/// 2. تفعيل النوافذ فوق الشاشات.
-/// 3. إرسال حدث فتح الشاشة.
-///
-/// الصوت يُشغَّل في scheduler داخل thread مستقل.
+#[cfg(not(desktop))]
+pub(crate) fn release_lock_windows(_app: &AppHandle) -> Result<(), String> {
+    Ok(())
+}
+
+#[cfg(desktop)]
 pub(crate) fn activate_prayer_lock(
     app: &AppHandle,
     prayer_name: Option<String>,
@@ -319,10 +319,41 @@ pub(crate) fn activate_prayer_lock(
         guard.remaining_seconds().map_err(|e| e.to_string())?
     };
 
-    // فشل النوافذ لا يلغي القفل المحفوظ ولا الحدث.
     if let Err(e) = enforce_lock_windows(app) {
         eprintln!("lock: enforce failed: {}", e);
     }
+
+    let payload = PrayerStartedPayload {
+        name: prayer_name.unwrap_or_else(|| "صلاة".to_string()),
+        test_mode,
+    };
+
+    let _ = app.emit("prayer_started", payload);
+
+    Ok(remaining)
+}
+
+#[cfg(not(desktop))]
+pub(crate) fn activate_prayer_lock(
+    app: &AppHandle,
+    prayer_name: Option<String>,
+    test_mode: bool,
+) -> Result<i64, String> {
+    let remaining = {
+        let state = app.state::<AppState>();
+        let mut guard = state.prayer.lock().map_err(|e| e.to_string())?;
+
+        if !guard.is_active().unwrap_or(false) {
+            guard
+                .start_prayer(prayer_name.clone(), test_mode)
+                .map_err(|e| e.to_string())?;
+
+            let path = state.state_path.clone();
+            guard.save(&path).map_err(|e| e.to_string())?;
+        }
+
+        guard.remaining_seconds().map_err(|e| e.to_string())?
+    };
 
     let payload = PrayerStartedPayload {
         name: prayer_name.unwrap_or_else(|| "صلاة".to_string()),
@@ -338,12 +369,11 @@ pub(crate) fn activate_prayer_lock(
 pub fn run() {
     configure_linux_env();
 
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.show();
-                let _ = window.unminimize();
                 let _ = window.set_focus();
             }
         }))
@@ -367,11 +397,13 @@ pub fn run() {
                 location_path: loc_path,
             });
 
-            let _ = prepare_monitor_windows(&handle);
+            #[cfg(desktop)]
+            {
+                let _ = prepare_monitor_windows(&handle);
 
-            // استعادة القفل بعد إعادة التشغيل إن كان ما زال فعالاً.
-            if is_lock_active(&handle) {
-                let _ = enforce_lock_windows(&handle);
+                if is_lock_active(&handle) {
+                    let _ = enforce_lock_windows(&handle);
+                }
             }
 
             let adhan_path = handle
@@ -382,51 +414,53 @@ pub fn run() {
 
             scheduler::spawn_scheduler(handle.clone(), adhan_path);
 
-            // Watchdog كل 250ms: فحص خفيف؛ وكل 20 دورة (~5s) تطبيق كامل
-            // لالتقاط تغيّر الشاشات بدون وميض.
-            let watchdog_handle = handle.clone();
+            #[cfg(desktop)]
+            {
+                let watchdog_handle = handle.clone();
 
-            thread::spawn(move || {
-                let mut tick: u64 = 0;
+                thread::spawn(move || {
+                    let mut tick: u64 = 0;
 
-                loop {
-                    if is_lock_active(&watchdog_handle) {
-                        if !LOCK_ENFORCED.load(Ordering::SeqCst) || tick % 20 == 0 {
-                            let _ = enforce_lock_windows(&watchdog_handle);
+                    loop {
+                        if is_lock_active(&watchdog_handle) {
+                            if !LOCK_ENFORCED.load(Ordering::SeqCst) || tick % 20 == 0 {
+                                let _ = enforce_lock_windows(&watchdog_handle);
+                            } else {
+                                reassert_lock_windows(&watchdog_handle);
+                            }
                         } else {
-                            reassert_lock_windows(&watchdog_handle);
+                            let _ = release_lock_windows(&watchdog_handle);
                         }
-                    } else {
-                        let _ = release_lock_windows(&watchdog_handle);
-                    }
 
-                    tick = tick.wrapping_add(1);
-                    thread::sleep(Duration::from_millis(250));
-                }
-            });
+                        tick = tick.wrapping_add(1);
+                        thread::sleep(Duration::from_millis(250));
+                    }
+                });
+            }
 
             Ok(())
-        })
-        .on_window_event(|window, event| {
-            let app = window.app_handle();
+        });
 
-            if !is_lock_active(app) {
-                return;
-            }
+    #[cfg(desktop)]
+    let builder = builder.on_window_event(|window, event| {
+        let app = window.app_handle();
 
-            match event {
-                // منع الإغلاق فقط؛ لا نستدعي enforce هنا.
-                tauri::WindowEvent::CloseRequested { api, .. } => {
-                    api.prevent_close();
-                }
-                // لا نستدعي enforce (كانت تسبب حلقة): نعيد التركيز فقط
-                // إن لم تكن أي نافذة لنا مركَّزة، وبتهدئة 500ms.
-                tauri::WindowEvent::Focused(false) => {
-                    refocus_if_needed(app, 500);
-                }
-                _ => {}
+        if !is_lock_active(app) {
+            return;
+        }
+
+        match event {
+            tauri::WindowEvent::CloseRequested { api, .. } => {
+                api.prevent_close();
             }
-        })
+            tauri::WindowEvent::Focused(false) => {
+                refocus_if_needed(app, 500);
+            }
+            _ => {}
+        }
+    });
+
+    builder
         .invoke_handler(tauri::generate_handler![
             greet,
             get_remaining,
