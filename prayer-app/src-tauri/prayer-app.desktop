@@ -1,0 +1,8 @@
+[Desktop Entry]
+Categories=Utility;
+Comment=تطبيق الصلاة
+Exec={{exec}}
+Icon={{icon}}
+Name=تطبيق الصلاة
+Type=Application
+StartupWMClass={{exec}}

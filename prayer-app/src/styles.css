@@ -1,0 +1,330 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  min-height: 100%;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Tahoma,
+    sans-serif;
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+button,
+select {
+  font: inherit;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.app {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.app-header h1 {
+  font-size: 1.4rem;
+}
+
+.city {
+  margin-top: 4px;
+  font-size: 0.9rem;
+  color: #94a3b8;
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.city-select {
+  max-width: 260px;
+  background: #1e293b;
+  color: #e2e8f0;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.city-select.wide {
+  width: 100%;
+  max-width: none;
+}
+
+.field-label {
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.clock {
+  text-align: center;
+  background: #1e293b;
+  border-radius: 16px;
+  padding: 24px;
+}
+
+.current-time {
+  font-size: 3rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #22d3ee;
+}
+
+.next-prayer {
+  margin-top: 8px;
+  font-size: 1.1rem;
+  color: #fbbf24;
+}
+
+.times-card {
+  background: #1e293b;
+  border-radius: 16px;
+  padding: 20px;
+}
+
+.times-card h2 {
+  font-size: 1.1rem;
+  margin-bottom: 12px;
+  color: #94a3b8;
+}
+
+.times-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.times-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #0f172a;
+}
+
+.times-list li.next {
+  border: 1px solid #fbbf24;
+  color: #fbbf24;
+  font-weight: 700;
+}
+
+.app-footer {
+  display: flex;
+  gap: 10px;
+}
+
+.btn {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: none;
+  background: #334155;
+  color: #e2e8f0;
+  font-size: 1rem;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: #475569;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.btn.small {
+  width: auto;
+  padding: 8px 10px;
+  font-size: 0.9rem;
+}
+
+.btn.primary {
+  background: #0ea5e9;
+  color: #fff;
+}
+
+.btn.primary:hover:not(:disabled) {
+  background: #0284c7;
+}
+
+.btn.danger {
+  background: #b91c1c;
+  color: #fff;
+}
+
+.btn.danger:hover:not(:disabled) {
+  background: #991b1b;
+}
+
+.warning {
+  background: #78350f;
+  color: #fde68a;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  min-height: 100vh;
+  background: rgba(15, 23, 42, 0.96);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+  padding: 20px;
+}
+
+.overlay-card {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 16px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.overlay-card h1 {
+  font-size: 1.5rem;
+  color: #fbbf24;
+}
+
+.overlay-card p {
+  line-height: 1.7;
+  color: #cbd5e1;
+}
+
+.safe-info {
+  background: #0f172a;
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: #93c5fd;
+}
+
+.status-text {
+  min-height: 1.5em;
+  color: #f87171;
+  line-height: 1.6;
+}
+
+.prayer-screen {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  background:
+    radial-gradient(
+      circle at center,
+      rgba(30, 41, 59, 0.98),
+      rgba(15, 23, 42, 1)
+    );
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  text-align: center;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+}
+
+.prayer-content {
+  width: min(720px, 92vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.prayer-test-label {
+  background: #7c2d12;
+  color: #fed7aa;
+  border-radius: 999px;
+  padding: 8px 18px;
+  font-weight: 700;
+}
+
+.prayer-title {
+  font-size: clamp(2rem, 7vw, 3.2rem);
+  color: #fbbf24;
+}
+
+.prayer-name {
+  font-size: clamp(1.6rem, 5vw, 2.4rem);
+}
+
+.prayer-countdown {
+  font-size: clamp(4rem, 18vw, 7rem);
+  font-weight: 800;
+  line-height: 1;
+  color: #22d3ee;
+}
+
+.prayer-hint {
+  font-size: 1.3rem;
+  color: #e2e8f0;
+  opacity: 0.85;
+}
+
+.safe-message {
+  max-width: 620px;
+  background: rgba(14, 165, 233, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #bae6fd;
+  border-radius: 12px;
+  padding: 14px 18px;
+  font-size: 1rem;
+  line-height: 1.8;
+}
+
+@media (max-width: 620px) {
+  .app {
+    padding: 16px;
+  }
+
+  .current-time {
+    font-size: 2.4rem;
+  }
+
+  .header-actions,
+  .city-select,
+  .btn.small {
+    width: 100%;
+    max-width: none;
+  }
+}

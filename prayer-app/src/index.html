@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0"
+    />
+    <title>تطبيق الصلاة</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+
+  <body>
+    <div id="location-start-overlay" class="overlay">
+      <div class="overlay-card">
+        <h1>اختيار الموقع</h1>
+
+        <p>
+          يحسب التطبيق المواقيت باستخدام إحداثيات المدينة ومنطقتها الزمنية
+          الثابتة في قاعدة البيانات المحلية.
+        </p>
+
+        <p class="safe-info">
+          لا يتم استخدام عنوان الـ IP لأنه قد يتأثر بشبكة VPN،
+          ولا يتم الاعتماد على منطقة الجهاز الزمنية.
+        </p>
+
+        <label class="field-label" for="startup-city-select">
+          اختر مدينتك مباشرة:
+        </label>
+
+        <select
+          id="startup-city-select"
+          class="city-select wide"
+        ></select>
+
+        <button
+          id="startup-manual-btn"
+          class="btn primary"
+        >
+          الدخول بالمدينة المختارة
+        </button>
+
+        <button
+          id="startup-gps-btn"
+          class="btn"
+        >
+          تحديد موقعي بمستشعرات النظام
+        </button>
+
+        <p
+          id="startup-status"
+          class="status-text"
+          aria-live="polite"
+        ></p>
+
+        <button
+          id="startup-quit-btn"
+          class="btn danger"
+        >
+          خروج
+        </button>
+      </div>
+    </div>
+
+    <main id="main-view" class="app hidden">
+      <header class="app-header">
+        <div>
+          <h1>تطبيق الصلاة</h1>
+          <div id="city-label" class="city">--</div>
+        </div>
+
+        <div class="header-actions">
+          <select
+            id="city-select"
+            class="city-select"
+            aria-label="اختيار المدينة"
+          ></select>
+
+          <button id="relocate-btn" class="btn small">
+            إعادة تحديد الموقع
+          </button>
+        </div>
+      </header>
+
+      <div
+        id="location-warning"
+        class="warning hidden"
+        aria-live="polite"
+      ></div>
+
+      <section class="clock">
+        <div id="current-time" class="current-time">--:--:--</div>
+        <div id="next-prayer" class="next-prayer">
+          جارٍ التحميل...
+        </div>
+      </section>
+
+      <section class="times-card">
+        <h2>مواقيت اليوم</h2>
+        <ul id="prayer-times-list" class="times-list"></ul>
+      </section>
+
+      <footer class="app-footer">
+        <button id="start-btn" class="btn">
+          بدء الصلاة (اختبار)
+        </button>
+      </footer>
+    </main>
+
+    <div
+      id="prayer-screen"
+      class="prayer-screen hidden"
+      aria-live="assertive"
+    >
+      <div class="prayer-content">
+        <div id="prayer-test-label" class="prayer-test-label hidden">
+          وضع اختبار
+        </div>
+
+        <h1 class="prayer-title">حان وقت الصلاة</h1>
+
+        <h2 id="prayer-name" class="prayer-name">--</h2>
+
+        <div
+          id="prayer-countdown"
+          class="prayer-countdown"
+        >
+          15:00
+        </div>
+
+        <p class="prayer-hint">قف للصلاة ولا تنسَ الدعاء</p>
+
+        <p class="safe-message">
+          لا تقلق: لا يتم إيقاف صوت النظام أو المايكروفون،
+          وتبقى المكالمات الصوتية وبرامج الخلفية تعمل بأمان.
+        </p>
+      </div>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
